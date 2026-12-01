@@ -12,14 +12,13 @@ generate "provider" {
   contents  = <<EOF
 provider "meshstack" {
   endpoint  = "https://api.try.meshstack.io"
-  apikey    = "a17b9ad7-14c8-44cc-94ef-cb6b4db7ac8a"
-  apisecret = "${get_env("MESHSTACK_API_SECRET_AKS_IDP")}"
+  workspace = "meshcloud"
 }
 EOF
 }
 
 terraform {
-  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/github/repository?ref=6e1db6139d2c4d53761a0dd3a8d25aa61b6406c7"
+  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/github/repository?ref=d5bb9aac6cb74c71a82a24cd7c3f231eb0e6b4f2"
 }
 
 inputs = {
@@ -32,7 +31,6 @@ inputs = {
     app_installation_id = get_env("GITHUB_APP_INSTALLATION_ID")
     app_pem_file        = get_env("GITHUB_APP_PEM_FILE")
   }
-  hub                      = { git_ref = "6e1db6139d2c4d53761a0dd3a8d25aa61b6406c7", bbd_draft = false }
-  tags                     = {}
+  hub                      = { git_ref = "d5bb9aac6cb74c71a82a24cd7c3f231eb0e6b4f2", bbd_draft = false }
   notification_subscribers = []
 }

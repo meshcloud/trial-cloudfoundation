@@ -2,24 +2,19 @@
 # Manual edits may be lost in future updates.
 
 provider "registry.opentofu.org/meshcloud/meshstack" {
-  version     = "0.20.2"
-  constraints = "~> 0.20.0"
+  version     = "0.29.1"
+  constraints = ">= 0.21.0"
   hashes = [
-    "h1:NH613OjwS6Ky4ITBG1nQYQPXGhYFH3CpAk07nL7b8pU=",
-    "zh:133039878589c4b71e6d4572f208e1472c91976030da8f49cec0571c7d3fb4ce",
-    "zh:1a4d23d3ce9a7759042695814d6a5b64772dac24e214cd574208a0a883e1eb29",
-    "zh:41b3eb1486fd8a3bd8217c781a1f087bdc652a9739e5952450026250ca6d3781",
-    "zh:4428982e429447dce01b6a5825be347db7a38ab1012f323255111aceb3e4ffb4",
-    "zh:488e7b939c7b815df624674412116021fe93468869a9fae251cf88fadb098b58",
-    "zh:689f8d83676084c0b1603143d8a50bca29ca667276d6d4140872befedfbd185d",
-    "zh:6ba63629125fa39e3e28781102d9958e7d33bfd5887bed8773df409b051cdac8",
-    "zh:6d5245fd2f410526a01cd7824ccabe5a32566bed9a18d5eafa586c968c8366a3",
-    "zh:7262ed72e1ea17cc65087f85bf79d371016b1f46b12f154187c7d74f24e0712f",
-    "zh:73282366195a3e183676ddf55454f144d1305b944d191a022838f260ab7894c2",
+    "h1:01EdoDcnUkr5KA1MlBiKwz+GRPq38vAjGOIeC6eAz7g=",
+    "h1:LR/y3qgONIXfpHyqtjtkpIorpw6XBYJbExe8cFxK+S8=",
+    "h1:UyO2wVFs1ihgtea1b0AxocpTRZbeS4ZAlUjfuxkmJV0=",
+    "h1:VgtC0SOxhg+8T4CP7Ve/lcRV8zWYkaEJ0c7qJ+R0Zxk=",
+    "h1:pFcdGkeFZGfefPt4NU/11r7bbWRs/sqOsmBu7SQ7KnQ=",
+    "zh:13101d2e8eda8ae139fa79f9ce098144273bf03d939496b4994e8f0f5d3bdd76",
+    "zh:1756bee98780e2a6f9a4d361e3e9c98bee4d6086ae643cc676451483359e2701",
+    "zh:57043f325be1d7236904f2fc08e41b00a09d605ad566f063e3ed56ef5b25d43d",
+    "zh:621cb906ea437e8e5e12ec9b7ca527fbe019a8bc4a7be0e4cde5effdf4a25dd6",
     "zh:890df766e9b839623b1f0437355032a3c006226a6c200cd911e15ee1a9014e9f",
-    "zh:ccffdc75f474677ab2c0bd0b23993602fc985af36c95f7fefe65ac41ac4f37ae",
-    "zh:d437edc8e97028f57c083a5dbac3bdd5bbc064c24341a4afe8f2a1cac2bf6f09",
-    "zh:e9a5335c3ef62f4e3560dbafe8991492f21ea65fa447f0f7b05313f21efc9756",
-    "zh:fd118d03f3825573d7328a3685379efbe59f9a3db673ca2dbfc9614aef61b3bb",
+    "zh:b1a5fd2224b91ad43d3374abb15ceef2277989b8c5829bbbbfd257c2028686fc",
   ]
 }
