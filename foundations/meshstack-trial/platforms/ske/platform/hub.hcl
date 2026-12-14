@@ -1,4 +1,4 @@
 # Shared with e2e/, so the smoke test always runs the hub ref the platform is on.
 locals {
-  git_ref = "865da316ac07c76c5a65b633a07cc53097a8cdc9"
+  git_ref = "66f91ff9d443ef3ef6d03a4af7013e2adeec05ed"
 }
