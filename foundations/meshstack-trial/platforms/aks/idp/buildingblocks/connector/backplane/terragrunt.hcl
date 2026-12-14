@@ -30,7 +30,7 @@ EOF
 }
 
 terraform {
-  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/aks/github-connector/backplane?ref=main"
+  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/aks/github-connector/backplane?ref=a565617f39eefcbb4cef9d5dbcc5a2bf07870cbd"
 }
 
 inputs = {

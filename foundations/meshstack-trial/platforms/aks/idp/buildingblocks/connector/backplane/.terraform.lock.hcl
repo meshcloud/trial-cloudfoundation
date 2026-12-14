@@ -3,9 +3,18 @@
 
 provider "registry.opentofu.org/hashicorp/azuread" {
   version     = "3.1.0"
-  constraints = "3.1.0"
+  constraints = ">= 3.1.0, < 4.0.0"
   hashes = [
+    "h1:CMaU/qNFEe2QtI18kmbSF1mpVwQFx7JvA09O8+mmXBQ=",
+    "h1:JlfV36DR0HI+i+EI4pqwVUMlj0ahXQXSzSIsVTxYPm4=",
+    "h1:N1Dvazd6d+7pcFutjh+siXxA53AMZwYlpGih+gP/PFw=",
+    "h1:fqTx2NEHBAVdTmffeLyfuJe4Ov5Duju9Eg+6vxdie0I=",
     "h1:k5Cb+mq20tyi8OjzW5LW47lbT0RUbAQwJeLLOFSzFmg=",
+    "h1:l0gFk8YBlqpnMNBh3vXzZNEvma+PbFUYed4DUxjp4bI=",
+    "h1:nGcomDyQFjlwGvahsgtEXp7KolNcgoH9jQ0Sza/pqeE=",
+    "h1:opJ74m22PG3oNiKyzAOjgLviQnA472MGSkSOXKKfngI=",
+    "h1:sTLITUDu21C+CGj85/K/+RvnexI+YRvXUwzdoJnmASA=",
+    "h1:tAGHidUCYzQFRQGyD+DdSFiEfGSpdt5w2wwvIxyMvXs=",
     "zh:07e7f2184f637cecbc6e6d00ffe2f415468db96417c1ee0f0f71b8cb9802e1fa",
     "zh:422a48b6eeeb958447fc5eb386f3d7951a8bd0c935889196e9928871fe5517e9",
     "zh:6621d797cee19b1f482cb51ba2531da87898f0d0c5aef3d00a5279a204328341",
@@ -21,9 +30,18 @@ provider "registry.opentofu.org/hashicorp/azuread" {
 
 provider "registry.opentofu.org/hashicorp/azurerm" {
   version     = "4.4.0"
-  constraints = "4.4.0"
+  constraints = ">= 4.4.0, < 5.0.0"
   hashes = [
+    "h1:5F1gdeCHoTX3qJuDABkavHlNmSCpyWbZGWnf1RWwvP4=",
+    "h1:8yEpTe9cjLHQ94bkCFru2vOd0GOPTZWOA+gf8Ygfkv8=",
+    "h1:BD8btpYHb5icoyM9HyF5V/JieveNXj6cW2Or+49uEsA=",
+    "h1:SZgiTm0LE+La86hzAH1SqUfTyIkLyE70IrKBI9LQs3k=",
+    "h1:ikPBs3wK0B/t1EdDJ3LQYwjwELhvWKadu9UfdkrFquA=",
     "h1:j1NMitCIdQY9Fp5oXl7OvRDOlmhCKi3wBkwMNoZKO8E=",
+    "h1:q2dTh7h2puTO6ngQ3wyelWywdOTRN9RkqKr06HtQcaQ=",
+    "h1:qdqfgybczuet6frVuLA4J1qtn2RyCrstnu+QZXC+PHM=",
+    "h1:qwbOASrhOyqAV5osDAGMvqGKC8Cnprdo/8vmq2nFNDg=",
+    "h1:t4qh3oGR/0FqbjORnv5Oz012GkSuPYySxzZzKmUj0CM=",
     "zh:0b5dd59e18bfa95ab737e06ca5008617f6ce175e34b0c38b95fdd30559545f34",
     "zh:12e2c056559975a817e85120309cee3a13b4eb390d5042442ed604b2a81f2497",
     "zh:2fff623b1708642ed54baa5a2499d77286e99e0ac6c37e7689a78f8d0a1724d6",
@@ -39,9 +57,18 @@ provider "registry.opentofu.org/hashicorp/azurerm" {
 
 provider "registry.opentofu.org/hashicorp/kubernetes" {
   version     = "2.35.1"
-  constraints = "2.35.1"
+  constraints = ">= 2.35.1, < 3.0.0"
   hashes = [
     "h1:3kVDveERi2qDyLY8zCz/rGmxlGiCAUyJEQR/QiZEIsA=",
+    "h1:6oSezsn0qWvZVlZGna0FJ8nXJ52E5A4LkvqRiONlqas=",
+    "h1:AcQWSgt4w3RvHWl3cWjzOD5DjIXcNQQLCHfJ5B4Lt48=",
+    "h1:B2Z0iwnPv88NPJuJSswPo87ZCqXmVMv/G/tbfwEt/EI=",
+    "h1:CKCJtTJ0wJB68A3sw7Xr4Bx6h7Pqu41q7jDTCnbatWU=",
+    "h1:HvgGiweJx159xJsHIgkMQl1eVTcISwGvd8ADXFU46Rk=",
+    "h1:PMaK5+aWNKW+l9E2YEJGjMbpKXWeqnuiP+96VWXW3lk=",
+    "h1:cZ1he5JDQEyBoV6zocoDeNv3LJe+9KIxrYnYyKSyuAo=",
+    "h1:nDRCrtL7x32rMsfZ3XScxwCV2pT/VfxOSm3/EYMrqhA=",
+    "h1:zQu6/Pe/z3uMzl/KHkJSNlalkrsDdOIyb5Jtiq5ao7s=",
     "zh:0a569918d9e81755bdacb2380e70ed304c442e957a029984cbcd9ec88e5d3635",
     "zh:1d4d1241cf51d7d4a036c774add1384bb1ba9ca16146334d17c730e1b41ad3e0",
     "zh:243219f415f5d8caf32a4e6b6bf596c11cf7db5501ccb4ae77cc0b084bb5d108",
