@@ -35,7 +35,7 @@ EOF
 }
 
 terraform {
-  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/aks/starterkit?ref=66f91ff9d443ef3ef6d03a4af7013e2adeec05ed"
+  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/aks/starterkit?ref=a565617f39eefcbb4cef9d5dbcc5a2bf07870cbd"
 }
 
 inputs = {
@@ -54,7 +54,7 @@ inputs = {
   github_org                = "try-meshstack"
   github_template_repo_path = "try-meshstack/aks-starterkit-template"
 
-  hub = { git_ref = "66f91ff9d443ef3ef6d03a4af7013e2adeec05ed", bbd_draft = false }
+  hub = { git_ref = "a565617f39eefcbb4cef9d5dbcc5a2bf07870cbd", bbd_draft = false }
 
   # this is only for app link outputs so the link is rendered correctly when we change the base domain.
   apps_base_domain = "try-meshstack.msh.host"

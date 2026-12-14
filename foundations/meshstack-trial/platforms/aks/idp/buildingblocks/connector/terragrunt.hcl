@@ -26,7 +26,7 @@ EOF
 }
 
 terraform {
-  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/aks/github-connector?ref=66f91ff9d443ef3ef6d03a4af7013e2adeec05ed"
+  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/aks/github-connector?ref=a565617f39eefcbb4cef9d5dbcc5a2bf07870cbd"
 }
 
 inputs = {
@@ -43,6 +43,6 @@ inputs = {
   aks = {
     connector_config_tf_base64 = base64encode(dependency.connector_backplane.outputs.config_tf)
   }
-  hub                      = { git_ref = "66f91ff9d443ef3ef6d03a4af7013e2adeec05ed", bbd_draft = false }
+  hub                      = { git_ref = "a565617f39eefcbb4cef9d5dbcc5a2bf07870cbd", bbd_draft = false }
   notification_subscribers = []
 }

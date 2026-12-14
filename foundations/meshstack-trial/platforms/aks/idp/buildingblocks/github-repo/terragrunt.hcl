@@ -18,7 +18,7 @@ EOF
 }
 
 terraform {
-  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/github/repository?ref=66f91ff9d443ef3ef6d03a4af7013e2adeec05ed"
+  source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/github/repository?ref=a565617f39eefcbb4cef9d5dbcc5a2bf07870cbd"
 }
 
 inputs = {
@@ -31,6 +31,6 @@ inputs = {
     app_installation_id = get_env("GITHUB_APP_INSTALLATION_ID")
     app_pem_file        = get_env("GITHUB_APP_PEM_FILE")
   }
-  hub                      = { git_ref = "66f91ff9d443ef3ef6d03a4af7013e2adeec05ed", bbd_draft = false }
+  hub                      = { git_ref = "a565617f39eefcbb4cef9d5dbcc5a2bf07870cbd", bbd_draft = false }
   notification_subscribers = []
 }
