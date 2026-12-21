@@ -50,35 +50,20 @@ resource "meshstack_building_block_definition" "org_viewer_cleanup" {
 
     implementation = {
       terraform = {
-        terraform_version = "~> 1.12"
-        # The module has no providers, so there is no lock file to enforce.
-        enforce_lock_file              = false
+        terraform_version              = "~> 1.12"
+        enforce_lock_file              = true
         repository_url                 = "https://github.com/meshcloud/trial-cloudfoundation.git"
         repository_path                = "foundations/meshstack-trial/platforms/stackit/buildingblocks/org-viewer-cleanup/buildingblock"
         ref_name                       = var.module_ref
         use_mesh_http_backend_fallback = true
-        # Inlined so that a change to the script ships with the apply of this unit.
-        pre_run_script = <<-SH
-          set -eu
-          [ "$${1:-}" = DESTROY ] && exit 0
-          key_file=$(mktemp)
-          trap 'rm -f "$key_file"' EXIT
-          printf '%s' "$STACKIT_SERVICE_ACCOUNT_KEY" >"$key_file"
-          STACKIT_ACCESS_TOKEN=$(stackit auth activate-service-account --service-account-key-path "$key_file" --only-print-access-token)
-          export STACKIT_ACCESS_TOKEN
-          python3 - <<'PY'
-          ${file("${path.module}/cleanup.py")}
-          PY
-          SH
       }
     }
 
     inputs = {
-      STACKIT_ORGANIZATION_ID = {
+      organization_id = {
         display_name    = "STACKIT Organization ID"
         type            = "STRING"
         assignment_type = "STATIC"
-        is_environment  = true
         argument        = jsonencode(local.stackit_org)
       }
       STACKIT_SERVICE_ACCOUNT_KEY = {

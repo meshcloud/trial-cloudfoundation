@@ -2,7 +2,9 @@
 
 import json
 import os
+import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +16,21 @@ VIEWER = "organization.viewer"
 SUMMARY_FILE = Path("summary.md")
 
 ORG = os.environ["STACKIT_ORGANIZATION_ID"]
-TOKEN = os.environ["STACKIT_ACCESS_TOKEN"]
+
+
+def access_token():
+    if token := os.environ.get("STACKIT_ACCESS_TOKEN"):
+        return token
+    with tempfile.NamedTemporaryFile("w", suffix=".json") as key:
+        key.write(os.environ["STACKIT_SERVICE_ACCOUNT_KEY"])
+        key.flush()
+        return subprocess.check_output(
+            ["stackit", "auth", "activate-service-account", "--service-account-key-path", key.name, "--only-print-access-token"],
+            text=True,
+        ).strip()
+
+
+TOKEN = access_token()
 
 
 def call(method, url, body=None):
