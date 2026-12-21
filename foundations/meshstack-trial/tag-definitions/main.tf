@@ -8,8 +8,8 @@ resource "meshstack_tag_definition" "workspace_trial_end" {
     target_kind     = "meshWorkspace"
     key             = "TrialEnd"
     display_name    = "Trial End"
-    description     = ""
-    value_type      = { string = {} }
+    description     = "Date when the trial period ends (ISO-8601 format: YYYY-MM-DD)."
+    value_type      = { string = { validation_regex = "\\d{4}-\\d{2}-\\d{2}" } }
     replication_key = "TrialEnd"
     sort_order      = 9999
     mandatory       = false
