@@ -7,11 +7,6 @@ variable "runner_ref" {
   type = object({ kind = string, uuid = string })
 }
 
-variable "module_ref" {
-  type    = string
-  default = "main"
-}
-
 locals {
   stackit_org = "05d7eb3f-f875-4bcd-ad0d-a07d62787f21"
 }
@@ -54,7 +49,7 @@ resource "meshstack_building_block_definition" "org_viewer_cleanup" {
         enforce_lock_file              = true
         repository_url                 = "https://github.com/meshcloud/trial-cloudfoundation.git"
         repository_path                = "foundations/meshstack-trial/platforms/stackit/buildingblocks/org-viewer-cleanup/buildingblock"
-        ref_name                       = var.module_ref
+        ref_name                       = "5195448c1b577ad0caa00bee22580d7dbdd87e83"
         use_mesh_http_backend_fallback = true
       }
     }
