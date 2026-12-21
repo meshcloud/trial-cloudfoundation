@@ -43,8 +43,7 @@ run "trial" {
 
 run "stackit_university" {
   variables {
-    variant                       = "stackit-university"
-    previous_workspace_identifier = run.trial.signup.workspace_identifier
+    variant = "stackit-university"
   }
 
   assert {
@@ -53,7 +52,7 @@ run "stackit_university" {
   }
 
   assert {
-    condition     = output.signup.workspace_identifier == var.previous_workspace_identifier
+    condition     = output.signup.workspace_identifier == output.first_workspace_identifier
     error_message = "The switch changed the workspace identifier."
   }
 
@@ -70,9 +69,8 @@ run "stackit_university" {
 
 run "trial_again" {
   variables {
-    variant                       = "trial"
-    trial_days                    = 2
-    previous_workspace_identifier = run.stackit_university.signup.workspace_identifier
+    variant    = "trial"
+    trial_days = 2
   }
 
   assert {
@@ -81,7 +79,7 @@ run "trial_again" {
   }
 
   assert {
-    condition     = output.signup.workspace_identifier == var.previous_workspace_identifier
+    condition     = output.signup.workspace_identifier == output.first_workspace_identifier
     error_message = "The switch back changed the workspace identifier."
   }
 

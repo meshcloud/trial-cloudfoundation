@@ -14,12 +14,6 @@ variable "variant" {
   type = string
 }
 
-variable "previous_workspace_identifier" {
-  type        = string
-  default     = null
-  description = "Workspace identifier of the run before, which a switch has to keep."
-}
-
 variable "trial_days" {
   type    = number
   default = 1
@@ -87,6 +81,20 @@ locals {
   workspace_block         = one(data.meshstack_building_blocks.workspace.building_blocks)
   workspace_options_value = local.workspace_block.all_inputs["workspace_options"].value
   workspace_options       = try(jsondecode(jsondecode(local.workspace_options_value)), jsondecode(local.workspace_options_value))
+}
+
+# Kept in state so later runs check that a switch keeps the workspace. A `run.<name>` reference in
+# `variables` would do it too, but OpenTofu 1.13 then skips the cleanup without a word.
+resource "terraform_data" "first_workspace_identifier" {
+  input = local.workspace_identifier
+
+  lifecycle {
+    ignore_changes = [input]
+  }
+}
+
+output "first_workspace_identifier" {
+  value = terraform_data.first_workspace_identifier.output
 }
 
 output "signup" {
