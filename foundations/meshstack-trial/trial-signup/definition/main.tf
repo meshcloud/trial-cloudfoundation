@@ -1,0 +1,143 @@
+variable "api_key" {
+  type = object({
+    client_id     = string
+    client_secret = string
+  })
+  sensitive = true
+}
+
+variable "workspace_starterkit_version_uuid" {
+  type = string
+}
+
+resource "meshstack_building_block_definition" "trial_signup" {
+  metadata = {
+    owned_by_workspace = "meshcloud"
+    # The "Restrict BuildingBlockDefinitions by Company" policy refuses a definition in meshcloud without it.
+    tags = { Company = ["stackit-university"] }
+  }
+
+  spec = {
+    display_name     = "Trial Signup"
+    description      = "A try.meshstack.io trial: the meshUser of the person who signed up and the workspace they get."
+    target_type      = "WORKSPACE_LEVEL"
+    run_transparency = true
+    readme           = file("${path.module}/readme.md")
+  }
+
+  version_spec = {
+    # Vital: keeps this BBD in draft. A draft BBD is only orderable from its owning workspace
+    # (meshcloud), never published to the marketplace. Only the trial signup app orders it.
+    draft         = true
+    deletion_mode = "DELETE"
+
+    implementation = {
+      terraform = {
+        terraform_version              = "~> 1.12"
+        enforce_lock_file              = true
+        repository_url                 = "https://github.com/meshcloud/trial-cloudfoundation.git"
+        repository_path                = "foundations/meshstack-trial/trial-signup/definition/buildingblock"
+        ref_name                       = "026b3b8cd2e5f11813985897e7f93335e08b164c"
+        use_mesh_http_backend_fallback = true
+      }
+    }
+
+    inputs = {
+      MESHSTACK_API_KEY = {
+        display_name    = "MESHSTACK_API_KEY"
+        type            = "STRING"
+        assignment_type = "STATIC"
+        is_environment  = true
+        argument        = jsonencode(nonsensitive(var.api_key.client_id))
+      }
+      MESHSTACK_API_SECRET = {
+        display_name    = "MESHSTACK_API_SECRET"
+        type            = "STRING"
+        assignment_type = "STATIC"
+        is_environment  = true
+        sensitive = {
+          argument = {
+            secret_value   = var.api_key.client_secret
+            secret_version = nonsensitive(sha256(var.api_key.client_secret))
+          }
+        }
+      }
+      workspace_starterkit_version_uuid = {
+        display_name    = "Workspace Starterkit Version"
+        type            = "STRING"
+        assignment_type = "STATIC"
+        argument        = jsonencode(var.workspace_starterkit_version_uuid)
+      }
+
+      user = {
+        display_name    = "User"
+        description     = "The person who signed up. Becomes a meshUser that lives as long as this building block."
+        type            = "JSON"
+        assignment_type = "USER_INPUT"
+        display_order   = 1
+        json_schema = jsonencode({
+          type                 = "object"
+          required             = ["username", "email", "first_name", "last_name", "company_name"]
+          additionalProperties = false
+          properties = {
+            username     = { type = "string", title = "Username", minLength = 1 }
+            email        = { type = "string", title = "Email", minLength = 1 }
+            first_name   = { type = "string", title = "First Name", minLength = 1 }
+            last_name    = { type = "string", title = "Last Name", minLength = 1 }
+            company_name = { type = "string", title = "Company Name", minLength = 1 }
+            referrer     = { type = "string", title = "Referrer" }
+          }
+        })
+      }
+      trial_days = {
+        display_name           = "Trial Days"
+        description            = "Days from the order until the workspace is destroyed. Raise it to extend the trial."
+        type                   = "INTEGER"
+        assignment_type        = "USER_INPUT"
+        default_value          = jsonencode(30)
+        updateable_by_consumer = true
+        display_order          = 2
+      }
+      variant = {
+        display_name           = "Variant"
+        description            = "trial: platform builder access. stackit-university: Company=stackit-university and a STACKIT sandbox project, which stays after a switch back."
+        type                   = "SINGLE_SELECT"
+        assignment_type        = "USER_INPUT"
+        selectable_values      = ["trial", "stackit-university"]
+        default_value          = jsonencode("trial")
+        updateable_by_consumer = true
+        display_order          = 3
+      }
+      workspace_identifier_suffix = {
+        display_name                   = "Workspace Identifier Suffix"
+        description                    = "Appended to the generated workspace identifier, e.g. -e2e for test signups."
+        type                           = "STRING"
+        assignment_type                = "USER_INPUT"
+        is_optional                    = true
+        value_validation_regex         = "^-[a-z0-9]{1,8}$"
+        validation_regex_error_message = "A dash and up to 8 lowercase letters or digits."
+        display_order                  = 4
+      }
+    }
+
+    outputs = {
+      workspace_identifier = {
+        display_name    = "Workspace Identifier"
+        type            = "STRING"
+        assignment_type = "NONE"
+      }
+      workspace_expiry_date = {
+        display_name    = "Workspace Expiry Date"
+        type            = "STRING"
+        assignment_type = "NONE"
+      }
+    }
+  }
+}
+
+output "building_block_definition" {
+  value = {
+    uuid        = meshstack_building_block_definition.trial_signup.metadata.uuid
+    version_ref = meshstack_building_block_definition.trial_signup.version_latest
+  }
+}
