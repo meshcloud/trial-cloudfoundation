@@ -6,17 +6,6 @@ dependency "platform" {
   config_path = "../../platform"
 }
 
-generate "provider" {
-  path      = "provider.tf"
-  if_exists = "overwrite"
-  contents  = <<EOF
-provider "meshstack" {
-  endpoint  = "https://api.try.meshstack.io"
-  workspace = "meshcloud"
-}
-EOF
-}
-
 terraform {
   source = "git::https://github.com/meshcloud/meshstack-hub.git//modules/github/repository?ref=a565617f39eefcbb4cef9d5dbcc5a2bf07870cbd"
 }
