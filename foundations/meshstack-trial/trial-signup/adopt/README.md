@@ -26,15 +26,28 @@ imports read objects of other workspaces.
 It is safe to run again after a failure: every step checks what is done already. `--dry-run` reads
 the trial and prints what the script would do.
 
+## STACKIT University trials
+
+A `Company=stackit-university` workspace has its own workspace starterkit building block of the old
+STACKIT University definition, with the STACKIT project, its tenant and the "STACKIT Project" tenant
+building block. The script orders the Trial Signup building block with `variant = stackit-university`
+and `trial_days` from the old building block. It copies the old building block's whole state into the
+new workspace building block, because both run the same starterkit module with the same resource
+addresses, and keeps a copy in `adopt-<uuid>.tfstate` in the current directory. The plan check then
+accepts only in-place updates. At the end, the script empties the old building block's state and
+deletes that building block, so its destroy run finds nothing. The
+tenant building block has no parent building block, so the delete does not reach it.
+
+The script refuses an expired STACKIT University trial; its old building block destroys it.
+
 ## When to run it
 
 Right after the app from meshcloud/meshstack-trial#46 goes live, for every workspace with a `TrialEnd`
-tag that has no Trial Signup building block, except `Company=stackit-university` workspaces: they keep
-their STACKIT University building block and expire with it. The script refuses those.
+tag that has no Trial Signup building block:
 
 ```sh
 meshstack workspace list -p try.meshstack.io -w cloudfoundation-admin --limit unlimited -o ndjson |
-  jq -r 'select(.metadata.tags.TrialEnd and (.metadata.tags.Company | not)) | .metadata.name' |
+  jq -r 'select(.metadata.tags.TrialEnd) | .metadata.name' |
   while read -r ws; do ./adopt.sh --dry-run "$ws"; done
 ```
 
@@ -54,4 +67,4 @@ again before then gets the trial extended, and the next run recreates the worksp
 
 `e2e.sh` creates a trial the way the old app did, as `janny+adopt…@meshcloud.io` and an `e2e-…-e2e`
 workspace, adopts it twice, and deletes the Trial Signup building block again. Never test against a
-real trial.
+real trial. It does not cover STACKIT University trials.

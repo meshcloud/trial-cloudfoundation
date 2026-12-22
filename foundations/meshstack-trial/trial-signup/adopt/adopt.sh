@@ -27,6 +27,7 @@ endpoint=https://api.try.meshstack.io
 owner=meshcloud
 parent_definition=2dba1aaa-d33b-4767-87b8-372058cd8b7a
 child_definition=8d1b0a49-e719-40f7-b69d-14df610be24b
+university_definition=c69625fa-e9e8-47eb-aa02-e836c6431aaf
 
 log() { echo "adopt $ws: $*" >&2; }
 fail() {
@@ -69,14 +70,33 @@ active_blocks_of() {
 workspace=$(admin_api "/api/meshobjects/meshworkspaces/$ws") || fail "workspace not found"
 trial_end=$(jq -r '.metadata.tags.TrialEnd[0] // empty' <<<"$workspace")
 [[ -n $trial_end ]] || fail "no TrialEnd tag, so the signup app did not create it"
-[[ $(jq -r '.metadata.tags.Company // [] | length' <<<"$workspace") == 0 ]] ||
-  fail "has a Company tag; stackit-university trials keep their own building block"
+case $(jq -c '.metadata.tags.Company // []' <<<"$workspace") in
+'[]') variant=trial ;;
+'["stackit-university"]') variant=stackit-university ;;
+*) fail "has an unknown Company tag" ;;
+esac
 
-created=$(jq -r '.metadata.createdOn | sub("\\.[0-9]+"; "")' <<<"$workspace")
-trial_days=$((($(date -u -d "$trial_end" +%s) - $(date -u -d "${created%%T*}" +%s)) / 86400))
+# A stackit-university trial has its own workspace starterkit building block. Its state moves over
+# whole: workspace, payment method, STACKIT project, tenant, tenant building block and bindings.
+if [[ $variant == stackit-university ]]; then
+  old_block=$(active_blocks_of "$university_definition" |
+    jq -s -c --arg ws "$ws" 'map(select(.status.outputs.workspace_identifier.value == $ws))')
+  [[ $(jq length <<<"$old_block") == 1 ]] || fail "expected one STACKIT University building block, found $(jq length <<<"$old_block")"
+  old_block=$(jq -c '.[0]' <<<"$old_block")
+  old_uuid=$(jq -r .metadata.uuid <<<"$old_block")
+  old_state=$(meshstack bb tfstate show "$old_uuid" -w "$owner")
+  created=$(jq -r '[.resources[] | select(.type == "time_static")][0].instances[0].attributes.rfc3339 // empty' <<<"$old_state")
+  [[ -n $created ]] || fail "STACKIT University building block $old_uuid has no time_static in its state"
+  trial_days=$(jq -r .spec.inputs.workspace_ttl_days.value <<<"$old_block")
+  log "STACKIT University building block $old_uuid"
+else
+  created=$(jq -r '.metadata.createdOn | sub("\\.[0-9]+"; "")' <<<"$workspace")
+  trial_days=$((($(date -u -d "$trial_end" +%s) - $(date -u -d "${created%%T*}" +%s)) / 86400))
+fi
 ((trial_days >= 0)) || fail "TrialEnd $trial_end lies before the creation $created"
 expired=false
 [[ $(date -u +%F) > $trial_end ]] && expired=true
+[[ $variant == stackit-university && $expired == true ]] && fail "expired; its own building block destroys it"
 
 owner_bindings=$(admin_api "/api/meshobjects/meshworkspacebindings/userbindings?workspaceIdentifier=$ws&workspaceRole=Workspace%20Owner" |
   jq -c '[._embedded.meshWorkspaceUserBindings[]? | {name: .metadata.name, user: .subject.name}]')
@@ -86,6 +106,8 @@ candidates=$(jq -n -c --argjson b "$owner_bindings" --argjson u "$tagged_users" 
 [[ $(jq length <<<"$candidates") == 1 ]] ||
   fail "expected one trial user (owner binding or trial-workspace tag), found $candidates"
 username=$(jq -r '.[0]' <<<"$candidates")
+[[ $variant == trial || $username == $(jq -r .spec.inputs.workspace_owner_username.value <<<"$old_block") ]] ||
+  fail "trial user $username is not the owner of STACKIT University building block $old_uuid"
 user=$(admin_api "/api/meshobjects/meshusers/$(jq -rn --arg u "$username" '$u|@uri')") || fail "meshUser $username not found"
 old_binding=$(jq -r --arg u "$username" 'map(select(.user == $u))[0].name // empty' <<<"$owner_bindings")
 payment_method=$(admin_api "/api/meshobjects/meshpaymentmethods?workspaceIdentifier=$ws" |
@@ -116,7 +138,7 @@ fi
 
 if [[ -z $parent ]]; then
   version=$(meshstack bbdv list --definition "$parent_definition" -o ndjson | jq -s -r 'max_by(.spec.versionNumber).metadata.uuid')
-  order=$(jq -n -c --arg v "$version" --arg o "$owner" --arg ws "$ws" --argjson user "$user_input" --argjson days "$trial_days" '{
+  order=$(jq -n -c --arg v "$version" --arg o "$owner" --arg ws "$ws" --argjson user "$user_input" --argjson days "$trial_days" --arg variant "$variant" '{
     kind: "meshBuildingBlock",
     metadata: {ownedByWorkspace: $o},
     spec: {
@@ -127,11 +149,15 @@ if [[ -z $parent ]]; then
       inputs: {
         user: {value: ($user | tojson)},
         trial_days: {value: $days},
-        variant: {value: "trial"},
+        variant: {value: $variant},
         adopt_workspace_identifier: {value: $ws}}}}')
   if $dry_run; then
     log "would order the Trial Signup building block: $order"
-    log "would then import workspace, ${payment_method:+payment method, }${old_binding:+owner binding, }creation time $created and the meshUser into the new building blocks"
+    if [[ $variant == stackit-university ]]; then
+      log "would then move the state of STACKIT University building block $old_uuid into the new workspace building block and delete $old_uuid"
+    else
+      log "would then import workspace, ${payment_method:+payment method, }${old_binding:+owner binding, }creation time $created and the meshUser into the new building blocks"
+    fi
     exit 0
   fi
   parent=$(meshstack api -X POST /api/meshobjects/meshbuildingblocks -w "$owner" --request-json - <<<"$order" | jq -r .metadata.uuid)
@@ -197,11 +223,26 @@ import_once() {
   log "imported $1 from $2"
 }
 
-# tofu import knows no plantimestamp(), and every resource has to be enabled, also for an expired trial.
-echo 'locals { expired = false }' >"$module/zz_adopt_import_override.tf"
-import_once meshstack_workspace.this "$ws"
-[[ -n $payment_method ]] && import_once meshstack_payment_method.this "$ws.$payment_method"
-[[ -n $old_binding ]] && import_once meshstack_workspace_user_binding.owner "$old_binding"
+if [[ $variant == stackit-university ]]; then
+  if ! in_state meshstack_workspace.this; then
+    if $dry_run; then
+      log "would move the state of STACKIT University building block $old_uuid"
+    else
+      cp_backup="adopt-$old_uuid.tfstate"
+      [[ -e $cp_backup ]] || printf '%s\n' "$old_state" >"$cp_backup"
+      child_tofu read state pull |
+        jq --argjson old "$old_state" '{lineage, serial: (.serial + 1)} as $c | $old | .lineage = $c.lineage | .serial = $c.serial' >"$work/state.json"
+      child_tofu readwrite state push -no-color "$work/state.json" >/dev/null
+      log "moved the state of STACKIT University building block $old_uuid (backup $cp_backup)"
+    fi
+  fi
+else
+  # tofu import knows no plantimestamp(), and every resource has to be enabled, also for an expired trial.
+  echo 'locals { expired = false }' >"$module/zz_adopt_import_override.tf"
+  import_once meshstack_workspace.this "$ws"
+  [[ -n $payment_method ]] && import_once meshstack_payment_method.this "$ws.$payment_method"
+  [[ -n $old_binding ]] && import_once meshstack_workspace_user_binding.owner "$old_binding"
+fi
 
 time_static() {
   child_tofu read state pull | jq -c '[.resources[]? | select(.type == "time_static") | .instances[0].attributes][0] // {}'
@@ -222,16 +263,20 @@ if ! $dry_run && [[ $(time_static | jq -c .triggers) != null ]]; then
   child_tofu readwrite state push -no-color "$work/state.json" >/dev/null
 fi
 
-rm "$module/zz_adopt_import_override.tf"
+rm -f "$module/zz_adopt_import_override.tf"
 $dry_run && exit 0
 
 # Only what an adoption brings: the binding gets the starterkit's name, tags and dates follow the
 # inputs. An expired trial is destroyed.
 child_tofu read plan -input=false -no-color -lock=false -out="$work/plan" >/dev/null
-unexpected=$(child_tofu read show -json "$work/plan" | jq -r --argjson expired "$expired" '
+unexpected=$(child_tofu read show -json "$work/plan" | jq -r --argjson expired "$expired" --arg variant "$variant" '
   .resource_changes[] | {address, actions: (.change.actions | join(","))}
   | select(.actions != "no-op")
-  | select(if $expired then .actions != "delete"
+  | select(if $variant == "stackit-university" then
+             (.actions == "update" and (.address | startswith("meshstack_")))
+             or .address == "terraform_data.workspace_contents" and .actions == "create"
+             | not
+           elif $expired then .actions != "delete"
            else (.address | IN("meshstack_workspace.this", "meshstack_payment_method.this")) and .actions == "update"
              or .address == "meshstack_workspace_user_binding.owner" and (.actions | IN("update", "create", "delete,create", "create,delete"))
              or .address == "terraform_data.workspace_contents" and .actions == "create"
@@ -265,5 +310,26 @@ if [[ $(jq -r .status.healthStatus <<<"$parent_block") != SUCCEEDED ]] ||
 fi
 jq -e --argjson e "$expected" 'contains($e)' <<<"$(outputs "$parent_block")" >/dev/null ||
   fail "Trial Signup building block $parent outputs $(outputs "$parent_block"), expected $expected"
+
+# --- The old STACKIT University building block ------------------------------------------------------
+
+if [[ $variant == stackit-university ]] && [[ -n $(meshstack bb tfstate show "$old_uuid" -w "$owner" | jq -r '.resources[]?.type') ]]; then
+  # Its destroy must find nothing, or it would remove what the workspace building block now manages.
+  old_dir="$work/old"
+  mkdir -p "$old_dir"
+  old_tofu() {
+    local mode=$1
+    shift
+    (cd "$old_dir" && meshstack bb tfstate exec "$old_uuid" -w "$owner" --mode "$mode" --override-backend -- tofu "$@")
+  }
+  old_tofu read init -input=false -no-color >/dev/null
+  old_tofu read state pull | jq '.resources = [] | .serial += 1' >"$work/old.json"
+  old_tofu readwrite state push -no-color "$work/old.json" >/dev/null
+  log "emptied the state of STACKIT University building block $old_uuid"
+fi
+if [[ $variant == stackit-university ]] && [[ $(building_block "$old_uuid" 2>/dev/null | jq -r .status.lifecycle.state) == ACTIVE ]]; then
+  meshstack api -X DELETE "/api/meshobjects/meshbuildingblocks/$old_uuid" -w "$owner" >/dev/null
+  log "deleted STACKIT University building block $old_uuid"
+fi
 
 log "adopted by Trial Signup building block $parent (workspace building block $child)"
