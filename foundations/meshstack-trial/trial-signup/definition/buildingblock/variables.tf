@@ -39,5 +39,5 @@ variable "workspace_starterkit_version_uuid" {
 variable "adopt_workspace_identifier" {
   type        = string
   default     = null
-  description = "Workspace of a trial the signup app created before this building block existed. See ../../adopt."
+  description = "Workspace of a trial that the signup app created before this building block existed and that was adopted into it. Only such building blocks carry it."
 }
