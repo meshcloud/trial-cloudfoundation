@@ -88,6 +88,9 @@ if [[ $variant == stackit-university ]]; then
   created=$(jq -r '[.resources[] | select(.type == "time_static")][0].instances[0].attributes.rfc3339 // empty' <<<"$old_state")
   [[ -n $created ]] || fail "STACKIT University building block $old_uuid has no time_static in its state"
   trial_days=$(jq -r .spec.inputs.workspace_ttl_days.value <<<"$old_block")
+  # The Trial Signup building block always names the project stackit-university; another name would replace it.
+  old_project=$(jq -r .spec.inputs.project_identifier.value <<<"$old_block")
+  [[ $old_project == stackit-university ]] || fail "its STACKIT project is $old_project, and the Trial Signup building block would replace it"
   log "STACKIT University building block $old_uuid"
 else
   created=$(jq -r '.metadata.createdOn | sub("\\.[0-9]+"; "")' <<<"$workspace")

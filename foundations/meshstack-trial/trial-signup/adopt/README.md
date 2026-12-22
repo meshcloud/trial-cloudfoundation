@@ -38,7 +38,9 @@ accepts only in-place updates. At the end, the script empties the old building b
 deletes that building block, so its destroy run finds nothing. The
 tenant building block has no parent building block, so the delete does not reach it.
 
-The script refuses an expired STACKIT University trial; its old building block destroys it.
+The script refuses an expired STACKIT University trial, because its old building block destroys it.
+It also refuses one whose project is not named `stackit-university`: the Trial Signup building block
+always uses that name, so the plan would replace the project.
 
 ## When to run it
 
