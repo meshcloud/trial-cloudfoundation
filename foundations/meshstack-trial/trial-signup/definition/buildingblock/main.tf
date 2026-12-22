@@ -14,17 +14,24 @@ resource "random_id" "workspace" {
   byte_length = 4
 }
 
-# Earlier trials and meshPanel logins left meshUsers behind. Adopting one lets the signup go
-# through, and the user then lives as long as this building block like any other.
+# Earlier trials and meshPanel logins left meshUsers behind. Such a user stays unmanaged, so deleting
+# this building block deletes only a user it created.
 data "meshstack_users" "all" {}
 
-import {
-  for_each = contains(data.meshstack_users.all.users[*].metadata.name, var.user.username) ? toset([var.user.username]) : toset([])
-  to       = meshstack_user.this
-  id       = each.value
+# Planned `input` stays known, unlike `output`, and keeps the first run's answer.
+resource "terraform_data" "user_existed" {
+  input = contains(data.meshstack_users.all.users[*].metadata.name, var.user.username)
+
+  lifecycle {
+    ignore_changes = [input]
+  }
 }
 
 resource "meshstack_user" "this" {
+  lifecycle {
+    enabled = !terraform_data.user_existed.input
+  }
+
   metadata = {
     name = var.user.username
   }
