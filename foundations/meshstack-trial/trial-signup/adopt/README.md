@@ -18,6 +18,11 @@ signed up through it:
    then runs the Trial Signup building block again. The run gives the owner binding the starterkit's
    name, `<workspace>-owner`.
 
+`tfstate exec` runs against a checkout of the module at the definition version's `refName`, with the
+building block's inputs as variables. It reads and writes the state as `meshcloud`, which owns the
+definition; the provider logs in through the CLI profile in `cloudfoundation-admin`, because the
+imports read objects of other workspaces.
+
 It is safe to run again after a failure: every step checks what is done already. `--dry-run` reads
 the trial and prints what the script would do.
 

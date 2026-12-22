@@ -23,6 +23,7 @@ unset MESHSTACK_WORKSPACE MESHSTACK_API_KEY MESHSTACK_API_SECRET MESHSTACK_API_T
 # A browser login has admin rights only in the admin workspace. The building blocks live in meshcloud,
 # and their drafts are orderable only there.
 admin=cloudfoundation-admin
+endpoint=https://api.try.meshstack.io
 owner=meshcloud
 parent_definition=2dba1aaa-d33b-4767-87b8-372058cd8b7a
 child_definition=8d1b0a49-e719-40f7-b69d-14df610be24b
@@ -162,16 +163,24 @@ module="$work/$(jq -r .repositoryPath <<<"$impl")"
 # The run's inputs as variables; environment inputs configure the provider, which exec does here.
 jq -n --argjson b "$child_block" --argjson v "$child_version" '
   ($v.spec.inputs | with_entries(select(.value.isEnvironment)) | keys) as $env
-  | $b.spec.inputs | with_entries(select(.key | IN($env[]) | not))
+  | $b.spec.inputs | with_entries(select(.key | IN($env[]) or startswith("MESHSTACK_") | not))
   | map_values(if (.valueType == "JSON" or .valueType == "CODE") and (.value | type) == "string" then .value | fromjson else .value end)
 ' >"$module/zz_adopt.auto.tfvars.json"
-# Import needs every resource enabled, also for an expired trial.
-jq -n '{workspace_ttl_days: null}' >"$work/import.tfvars.json"
+# exec reads the state as meshcloud, which owns the definition, and hands the provider its own token
+# for meshcloud. The provider needs admin rights, so it gets the CLI profile's login in the admin
+# workspace.
+cat >"$module/zz_adopt_override.tf" <<EOF
+provider "meshstack" {
+  endpoint  = "$endpoint"
+  workspace = "$admin"
+}
+EOF
 
 child_tofu() {
   local mode=$1
   shift
-  (cd "$module" && meshstack bb tfstate exec "$child" -w "$admin" --mode "$mode" --override-backend -- tofu "$@")
+  (cd "$module" && meshstack bb tfstate exec "$child" -w "$owner" --mode "$mode" --override-backend -- \
+    env -u MESHSTACK_API_TOKEN -u MESHSTACK_ENDPOINT -u MESHSTACK_PROFILE tofu "$@")
 }
 
 child_tofu read init -input=false -no-color >/dev/null
@@ -184,25 +193,36 @@ import_once() {
     log "would import $1 from $2"
     return
   fi
-  child_tofu readwrite import -input=false -no-color -var-file="$work/import.tfvars.json" "$1" "$2" >/dev/null
+  child_tofu readwrite import -input=false -no-color "$1" "$2" >/dev/null
   log "imported $1 from $2"
 }
 
+# tofu import knows no plantimestamp(), and every resource has to be enabled, also for an expired trial.
+echo 'locals { expired = false }' >"$module/zz_adopt_import_override.tf"
 import_once meshstack_workspace.this "$ws"
 [[ -n $payment_method ]] && import_once meshstack_payment_method.this "$ws.$payment_method"
 [[ -n $old_binding ]] && import_once meshstack_workspace_user_binding.owner "$old_binding"
 
-stored_created=$(child_tofu read state show -no-color time_static.created 2>/dev/null | sed -n 's/^ *rfc3339 *= *"\(.*\)"$/\1/p' || true)
-if [[ $stored_created != "$created" ]]; then
+time_static() {
+  child_tofu read state pull | jq -c '[.resources[]? | select(.type == "time_static") | .instances[0].attributes][0] // {}'
+}
+if [[ $(time_static | jq -r .rfc3339) != "$created" ]]; then
   if $dry_run; then
-    log "would set time_static.created to $created (now ${stored_created:-unset})"
+    log "would set time_static.created to $created"
   else
-    [[ -n $stored_created ]] && child_tofu readwrite state rm -no-color time_static.created >/dev/null
-    child_tofu readwrite import -input=false -no-color -var-file="$work/import.tfvars.json" time_static.created "$created" >/dev/null
+    in_state time_static.created && child_tofu readwrite state rm -no-color time_static.created >/dev/null
+    child_tofu readwrite import -input=false -no-color time_static.created "$created" >/dev/null
     log "set time_static.created to $created"
   fi
 fi
+# Import sets triggers to {}, which the unset triggers in the module would replace.
+if ! $dry_run && [[ $(time_static | jq -c .triggers) != null ]]; then
+  child_tofu read state pull |
+    jq '(.resources[] | select(.type == "time_static") | .instances[0].attributes.triggers) = null | .serial += 1' >"$work/state.json"
+  child_tofu readwrite state push -no-color "$work/state.json" >/dev/null
+fi
 
+rm "$module/zz_adopt_import_override.tf"
 $dry_run && exit 0
 
 # Only what an adoption brings: the binding gets the starterkit's name, tags and dates follow the

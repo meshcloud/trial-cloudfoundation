@@ -11,7 +11,7 @@ unset MESHSTACK_WORKSPACE MESHSTACK_API_KEY MESHSTACK_API_SECRET MESHSTACK_API_T
 here=$(cd "$(dirname "$0")" && pwd)
 admin=cloudfoundation-admin
 owner=meshcloud
-run_id=$(date -u +%y%m%d%H%M)$(LC_ALL=C tr -dc a-z0-9 </dev/urandom | head -c 3)
+run_id=$(date -u +%y%m%d%H%M)$(od -An -N2 -tx1 /dev/urandom | tr -d " \n")
 username="janny+adopt${run_id}@meshcloud.io"
 ws="e2e-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')-e2e"
 trial_end=$(date -u -d '+30 days' +%F)
