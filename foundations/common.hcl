@@ -8,6 +8,7 @@ remote_state {
 
   config = {
     bucket = "meshcloud-tf-states"
-    prefix = "${basename(get_repo_root())}/${trimprefix(get_terragrunt_dir(), "${get_repo_root()}/")}"
+    # Fixed so that a worktree with another folder name reads the same state.
+    prefix = "trial-cloudfoundation/${trimprefix(get_terragrunt_dir(), "${get_repo_root()}/")}"
   }
 }
