@@ -7,8 +7,11 @@
 .docs-v2
 
 # generated files from terragrunt
-provider.tf
 backend.tf
+# rendered from the AKS cluster's client credentials
+/foundations/meshstack-trial/platforms/aks/idp/infra/addons/provider.tf
+/foundations/meshstack-trial/platforms/aks/idp/infra/cluster-issuer/provider.tf
+/foundations/meshstack-trial/platforms/aks/idp/platform/provider.tf
 plan.tfplan
 
 .idea

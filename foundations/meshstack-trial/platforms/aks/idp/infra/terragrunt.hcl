@@ -6,21 +6,6 @@ include "azure" {
   path = find_in_parent_folders("azure.hcl")
 }
 
-generate "provider" {
-  path      = "provider.tf"
-  if_exists = "overwrite"
-  contents  = <<-EOF
-  provider "azurerm" {
-    features {}
-  }
-
-  provider "azurerm" {
-    alias    = "hub"
-    features {}
-  }
-  EOF
-}
-
 inputs = {
   resource_group_name = "starterkit"
   location            = "germanywestcentral"
