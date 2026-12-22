@@ -37,7 +37,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         enforce_lock_file              = true
         repository_url                 = "https://github.com/meshcloud/trial-cloudfoundation.git"
         repository_path                = "foundations/meshstack-trial/trial-signup/definition/buildingblock"
-        ref_name                       = "026b3b8cd2e5f11813985897e7f93335e08b164c"
+        ref_name                       = "e3cc3ed145a3db23e706d21ac8412d72e4ee4795"
         use_mesh_http_backend_fallback = true
       }
     }
@@ -71,7 +71,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
 
       user = {
         display_name    = "User"
-        description     = "The person who signed up. Becomes a meshUser that lives as long as this building block."
+        description     = "The person who signed up. A new meshUser lives as long as this building block; an existing one stays."
         type            = "JSON"
         assignment_type = "USER_INPUT"
         display_order   = 1
