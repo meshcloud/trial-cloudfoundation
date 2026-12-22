@@ -11,3 +11,6 @@ Workspace** building block for their workspace, with a payment method, the owner
   `trial` until the trial ends.
 - **Delete:** deletes the workspace building block, then the meshUser and its login if this building
   block created them.
+- **Adopt an old trial:** `adopt_workspace_identifier` takes over a trial that the signup app
+  created before this building block, see `foundations/meshstack-trial/trial-signup/adopt` in
+  trial-cloudfoundation.

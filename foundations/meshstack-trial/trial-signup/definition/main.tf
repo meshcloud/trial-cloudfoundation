@@ -37,7 +37,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         enforce_lock_file              = true
         repository_url                 = "https://github.com/meshcloud/trial-cloudfoundation.git"
         repository_path                = "foundations/meshstack-trial/trial-signup/definition/buildingblock"
-        ref_name                       = "e30fa7aed46c38e2ac02c6e5172e85ab603ce73d"
+        ref_name                       = "b23d40450f322812262264acbecc7cdb41b0eee7"
         use_mesh_http_backend_fallback = true
       }
     }
@@ -117,6 +117,14 @@ resource "meshstack_building_block_definition" "trial_signup" {
         value_validation_regex         = "^-[a-z0-9]{1,8}$"
         validation_regex_error_message = "A dash and up to 8 lowercase letters or digits."
         display_order                  = 4
+      }
+      adopt_workspace_identifier = {
+        display_name    = "Adopt Workspace Identifier"
+        description     = "Workspace of a trial from before this building block, see foundations/meshstack-trial/trial-signup/adopt. The signup app never sets it."
+        type            = "STRING"
+        assignment_type = "USER_INPUT"
+        is_optional     = true
+        display_order   = 5
       }
     }
 
