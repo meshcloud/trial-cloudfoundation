@@ -21,17 +21,11 @@ data "meshstack_users" "all" {}
 
 # Planned `input` stays known, unlike `output`, and keeps the first run's answer.
 resource "terraform_data" "user_existed" {
-  input = !local.adopt && contains(data.meshstack_users.all.users[*].metadata.name, var.user.username)
+  input = contains(data.meshstack_users.all.users[*].metadata.name, var.user.username)
 
   lifecycle {
     ignore_changes = [input]
   }
-}
-
-import {
-  for_each = local.adopt ? toset([var.user.username]) : toset([])
-  to       = meshstack_user.this
-  id       = each.value
 }
 
 resource "meshstack_user" "this" {

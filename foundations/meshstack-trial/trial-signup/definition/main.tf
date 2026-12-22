@@ -120,7 +120,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
       }
       adopt_workspace_identifier = {
         display_name    = "Adopt Workspace Identifier"
-        description     = "Workspace of a trial from before this building block, see foundations/meshstack-trial/trial-signup/adopt. The signup app never sets it."
+        description     = "Workspace of a trial from before this building block that was adopted into it. The signup app never sets it."
         type            = "STRING"
         assignment_type = "USER_INPUT"
         is_optional     = true
