@@ -35,3 +35,9 @@ variable "workspace_starterkit_version_uuid" {
   type     = string
   nullable = false
 }
+
+variable "adopt_workspace_identifier" {
+  type        = string
+  default     = null
+  description = "Workspace of a trial the signup app created before this building block existed. See ../../adopt."
+}

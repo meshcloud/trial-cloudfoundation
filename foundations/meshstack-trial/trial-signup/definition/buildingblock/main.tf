@@ -1,8 +1,9 @@
 locals {
   university = var.variant == "stackit-university"
 
+  adopt                = var.adopt_workspace_identifier != null
   company_slug         = trim(substr(trim(replace(lower(var.user.company_name), "/[^a-z0-9]+/", "-"), "-"), 0, 20), "-")
-  workspace_identifier = "${local.company_slug}-${random_id.workspace.hex}${var.workspace_identifier_suffix}"
+  workspace_identifier = local.adopt ? var.adopt_workspace_identifier : "${local.company_slug}-${random_id.workspace.hex}${var.workspace_identifier_suffix}"
 
   workspace_tags = merge(
     var.user.referrer == null ? {} : { Referrer = [var.user.referrer] },
@@ -15,16 +16,22 @@ resource "random_id" "workspace" {
 }
 
 # Earlier trials and meshPanel logins left meshUsers behind. Such a user stays unmanaged, so deleting
-# this building block deletes only a user it created.
+# this building block deletes only a user it created. An adopted trial's user counts as created here.
 data "meshstack_users" "all" {}
 
 # Planned `input` stays known, unlike `output`, and keeps the first run's answer.
 resource "terraform_data" "user_existed" {
-  input = contains(data.meshstack_users.all.users[*].metadata.name, var.user.username)
+  input = !local.adopt && contains(data.meshstack_users.all.users[*].metadata.name, var.user.username)
 
   lifecycle {
     ignore_changes = [input]
   }
+}
+
+import {
+  for_each = local.adopt ? toset([var.user.username]) : toset([])
+  to       = meshstack_user.this
+  id       = each.value
 }
 
 resource "meshstack_user" "this" {
