@@ -37,7 +37,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         enforce_lock_file              = true
         repository_url                 = "https://github.com/meshcloud/trial-cloudfoundation.git"
         repository_path                = "foundations/meshstack-trial/trial-signup/definition/buildingblock"
-        ref_name                       = "e3cc3ed145a3db23e706d21ac8412d72e4ee4795"
+        ref_name                       = "e30fa7aed46c38e2ac02c6e5172e85ab603ce73d"
         use_mesh_http_backend_fallback = true
       }
     }
