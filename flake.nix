@@ -72,6 +72,9 @@
 
           # needed to access secrets
           vault-bin
+
+          # pre-commit hook
+          shellcheck
         ];
 
 

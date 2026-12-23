@@ -16,3 +16,11 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: shellcheck
+        name: shellcheck
+        entry: shellcheck
+        language: system
+        types: [shell]
