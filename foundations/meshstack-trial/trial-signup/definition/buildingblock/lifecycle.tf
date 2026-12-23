@@ -24,7 +24,8 @@ locals {
   retired = local.previous_expiry != null && timecmp(plantimestamp(), timeadd(coalesce(local.previous_expiry, plantimestamp()), "${(local.grace_days + 1) * 24}h")) >= 0
 }
 
-# Created after the workspace building block and the meshUser are destroyed.
+# Created after the workspace building block and the meshUser are destroyed. The definition's deletion
+# mode PURGE makes this delete run no teardown, and meshStack allows it while this run is in progress.
 resource "terraform_data" "self_purge" {
   depends_on = [meshstack_building_block.workspace, meshstack_user.this]
 
@@ -33,9 +34,8 @@ resource "terraform_data" "self_purge" {
   }
 
   provisioner "local-exec" {
-    command = "bash ${path.module}/self-purge.sh"
+    command = "meshstack api -X DELETE /api/meshobjects/meshbuildingblocks/${var.meshstack_building_block_id} >/dev/null"
     environment = {
-      BUILDING_BLOCK_UUID          = var.meshstack_building_block_id
       MESHSTACK_SKIP_VERSION_CHECK = "true"
     }
   }
