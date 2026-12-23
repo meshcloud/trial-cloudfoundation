@@ -10,14 +10,14 @@ vaultSecret=concourse/meshstack-dev/trial-cloudfoundation
 # > source setup-env.sh
 # DO NOT execute this script (this script is intentionally marked non-executable).
 
-set -a
-# shellcheck disable=SC1090
-source <(
+# Prints the secret's keys and values as shell assignments.
+vault_env() (
   set -euo pipefail
 
   # Find the correct kubectl context created by gcloud
-  kubeContext=$(kubectl config get-contexts -o name | grep '^gke_meshstack-infra.*_meshstack-infra$' | head -n1)
-  if [[ -z "$kubeContext" ]]; then
+  kubeContexts=$(kubectl config get-contexts -o name)
+  kubeContext=$(grep -m1 '^gke_meshstack-infra.*_meshstack-infra$' <<<"${kubeContexts}" || true)
+  if [[ -z "${kubeContext}" ]]; then
     echo "Failed to find kubectl context with prefix gke_meshstack-infra, try connecting by running: " >&2
     echo "gcloud container clusters get-credentials meshstack-infra --region europe-west3 --project meshstack-infra" >&2
     exit 1
@@ -25,21 +25,20 @@ source <(
 
   # Set up kubectl port-forward to vault with random local port
   kubectlOutput=$(mktemp)
-  kubectl port-forward --context "$kubeContext" -n vault-new svc/vault :8200 >"$kubectlOutput" 2>&1 &
+  kubectl port-forward --context "${kubeContext}" -n vault-new svc/vault :8200 >"${kubectlOutput}" 2>&1 &
   kubectlPid=$!
-  # shellcheck disable=SC2064
-  trap "kill $kubectlPid 2>/dev/null || true; rm -f '$kubectlOutput'" EXIT
+  trap 'kill "${kubectlPid}" 2>/dev/null || true; rm -f "${kubectlOutput}"' EXIT
 
   # Wait for port-forward to establish and extract the local port
-  for i in $(seq 10 -1 0); do
-    localVaultPort=$(sed -n 's/.*Forwarding from 127.0.0.1:\([0-9]*\).*/\1/p' "$kubectlOutput" 2>/dev/null || true)
-    if [[ -n "$localVaultPort" ]]; then
-      export VAULT_ADDR=http://localhost:$localVaultPort
-      echo "Opened port forward to meshstack-infra vault at $VAULT_ADDR (attempts left: $i)" >&2
+  for ((i = 10; i >= 0; i--)); do
+    localVaultPort=$(sed -n 's/.*Forwarding from 127.0.0.1:\([0-9]*\).*/\1/p' "${kubectlOutput}" 2>/dev/null || true)
+    if [[ -n "${localVaultPort}" ]]; then
+      export VAULT_ADDR=http://localhost:${localVaultPort}
+      echo "Opened port forward to meshstack-infra vault at ${VAULT_ADDR} (attempts left: ${i})" >&2
       break
     elif ((i == 0)); then
-      echo "$i: Failed to establish port-forward:" >&2
-      cat "$kubectlOutput" >&2
+      echo "${i}: Failed to establish port-forward:" >&2
+      cat "${kubectlOutput}" >&2
       exit 1
     fi
     sleep 0.5
@@ -50,9 +49,17 @@ source <(
     vault login -method=oidc >&2
   fi
 
+  secret=$(vault kv get -format=json "${vaultSecret}")
   echo "Exporting the following SENSITIVE environment variables: " >&2
-  vault kv get -format=json "$vaultSecret" |
-    jq -r '.data.data | to_entries[] | "\(.key)='\''\(.value)'\''"' |
-    tee >(tr '\n' '\0' | sed "s/='[^']*'//g" | tr '\0' '\n' >/dev/stderr)
+  jq -r '.data.data | keys[]' <<<"${secret}" >&2
+  jq -r '.data.data | to_entries[] | "\(.key)='\''\(.value)'\''"' <<<"${secret}"
 )
-set +a
+
+vaultEnv=$(set -e; vault_env)
+vaultStatus=$?
+if ((vaultStatus == 0)); then
+  set -a
+  eval "${vaultEnv}"
+  set +a
+fi
+unset vaultEnv vaultStatus
