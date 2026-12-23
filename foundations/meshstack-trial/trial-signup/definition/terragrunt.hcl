@@ -24,5 +24,6 @@ inputs = {
     client_id     = dependency.api_key.outputs.client_id
     client_secret = dependency.api_key.outputs.client_secret
   }
+  hubspot_access_token              = get_env("HUBSPOT_ACCESS_TOKEN")
   workspace_starterkit_version_uuid = dependency.workspace_starterkit.outputs.building_block_definition.version_ref.uuid
 }

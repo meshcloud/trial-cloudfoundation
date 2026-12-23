@@ -1,5 +1,6 @@
 locals {
   university = var.variant == "stackit-university"
+  e2e        = var.workspace_identifier_suffix == "-e2e"
 
   adopt                = var.adopt_workspace_identifier != null
   company_slug         = trim(substr(trim(replace(lower(var.user.company_name), "/[^a-z0-9]+/", "-"), "-"), 0, 20), "-")
@@ -15,8 +16,8 @@ resource "random_id" "workspace" {
   byte_length = 4
 }
 
-# Earlier trials and meshPanel logins left meshUsers behind. Such a user stays unmanaged, so deleting
-# this building block deletes only a user it created. An adopted trial's user counts as created here.
+# Earlier trials and meshPanel logins left meshUsers behind. Such a user stays unmanaged, so the end of
+# the trial removes only a user this building block created. An adopted trial's user counts as created here.
 data "meshstack_users" "all" {}
 
 # Planned `input` stays known, unlike `output`, and keeps the first run's answer.
@@ -30,7 +31,7 @@ resource "terraform_data" "user_existed" {
 
 resource "meshstack_user" "this" {
   lifecycle {
-    enabled = !terraform_data.user_existed.input
+    enabled = !terraform_data.user_existed.input && !local.retired
   }
 
   metadata = {
@@ -96,6 +97,8 @@ resource "meshstack_building_block" "workspace" {
   }
 
   lifecycle {
+    enabled = !local.retired
+
     postcondition {
       condition     = self.status.succeeded
       error_message = "Workspace building block ${self.metadata.uuid} did not succeed (health status ${self.status.health_status}, action ${self.status.action}). See its run in meshPanel."
@@ -108,5 +111,5 @@ output "workspace_identifier" {
 }
 
 output "workspace_expiry_date" {
-  value = jsondecode(meshstack_building_block.workspace.status.outputs["workspace_expiry_date"].value)
+  value = local.expiry_date
 }
