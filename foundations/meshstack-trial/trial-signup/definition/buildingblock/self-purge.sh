@@ -6,13 +6,5 @@ set -euo pipefail
 
 : "${BUILDING_BLOCK_UUID:?}"
 
-for attempt in 1 2 3 4 5 6; do
-  if meshstack api -X DELETE "/api/meshobjects/meshbuildingblocks/${BUILDING_BLOCK_UUID}" >/dev/null; then
-    echo "Purged building block ${BUILDING_BLOCK_UUID}."
-    exit 0
-  fi
-  echo "Attempt ${attempt} to purge building block ${BUILDING_BLOCK_UUID} failed, retrying in 10s." >&2
-  sleep 10
-done
-echo "Could not purge building block ${BUILDING_BLOCK_UUID}. Its workspace building block and meshUser are gone; the next run retries." >&2
-exit 1
+meshstack api -X DELETE "/api/meshobjects/meshbuildingblocks/${BUILDING_BLOCK_UUID}" >/dev/null
+echo "Purged building block ${BUILDING_BLOCK_UUID}."
