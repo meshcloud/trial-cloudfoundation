@@ -1,6 +1,6 @@
 locals {
   university = var.variant == "stackit-university"
-  e2e        = var.workspace_identifier_suffix == "-e2e"
+  e2e        = endswith(local.workspace_identifier, "-e2e")
 
   adopt                = var.adopt_workspace_identifier != null
   company_slug         = trim(substr(trim(replace(lower(var.user.company_name), "/[^a-z0-9]+/", "-"), "-"), 0, 20), "-")
