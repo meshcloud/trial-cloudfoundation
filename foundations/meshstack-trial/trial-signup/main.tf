@@ -1,11 +1,3 @@
-variable "api_key" {
-  type = object({
-    client_id     = string
-    client_secret = string
-  })
-  sensitive = true
-}
-
 variable "workspace_starterkit_version_uuid" {
   type = string
 }
@@ -30,6 +22,29 @@ locals {
     assignment_type = "STATIC"
     argument        = jsonencode(value)
   } }
+}
+
+# The state moved with the unit path, so this adopts the existing definition with the uuid the app
+# and every parent use. It can go after the first apply.
+import {
+  id = "2dba1aaa-d33b-4767-87b8-372058cd8b7a"
+  to = meshstack_building_block_definition.trial_signup
+}
+
+# Runs create the meshUser and order the workspace starterkit as its child, which a run's own
+# token cannot do.
+resource "meshstack_api_key" "trial_signup" {
+  metadata = {
+    owned_by_workspace = "meshcloud"
+  }
+
+  spec = {
+    display_name = "Trial Signup"
+    permissions = [
+      "ADM_USER_LIST", "ADM_USER_SAVE", "ADM_USER_DELETE",
+      "ADM_BUILDINGBLOCK_LIST", "ADM_BUILDINGBLOCKRUN_LIST", "ADM_BUILDINGBLOCK_SAVE", "ADM_BUILDINGBLOCK_DELETE",
+    ]
+  }
 }
 
 resource "meshstack_building_block_definition" "trial_signup" {
@@ -65,7 +80,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         terraform_version              = "~> 1.12"
         enforce_lock_file              = true
         repository_url                 = "https://github.com/meshcloud/trial-cloudfoundation.git"
-        repository_path                = "foundations/meshstack-trial/trial-signup/definition/buildingblock"
+        repository_path                = "foundations/meshstack-trial/trial-signup/buildingblock"
         ref_name                       = "5abb4fef7c2fe414dee071367b736683642a964f"
         use_mesh_http_backend_fallback = true
       }
@@ -86,7 +101,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         type            = "STRING"
         assignment_type = "STATIC"
         is_environment  = true
-        argument        = jsonencode(nonsensitive(var.api_key.client_id))
+        argument        = jsonencode(meshstack_api_key.trial_signup.status.client_id)
       }
       MESHSTACK_API_SECRET = {
         display_name    = "MESHSTACK_API_SECRET"
@@ -94,7 +109,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         assignment_type = "STATIC"
         is_environment  = true
         sensitive = {
-          argument = provider::meshstack::non_ephemeral_secret(nonsensitive(var.api_key.client_secret))
+          argument = provider::meshstack::non_ephemeral_secret(nonsensitive(meshstack_api_key.trial_signup.status.client_secret))
         }
       }
       workspace_starterkit_version_uuid = {
