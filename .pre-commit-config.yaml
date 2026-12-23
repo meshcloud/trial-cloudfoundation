@@ -1,26 +1,41 @@
 repos:
-  - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: v1.105.0
-    hooks:
-      - id: terraform_fmt
-      - id: terragrunt_fmt
-      - id: terragrunt_providers_lock
-        stages:
-          - manual # note: this step is very expensive, so you need to invoke it explicitly via `--hook-stage manual`
-        args:
-          - --args=-platform=darwin_arm64
-          - --args=-platform=darwin_amd64
-          - --args=-platform=linux_amd64
-
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+      - id: check-added-large-files
 
   - repo: local
     hooks:
+      - id: tofu-fmt
+        name: tofu fmt
+        entry: tofu fmt
+        language: system
+        files: \.(tf|tofu|tfvars|tftest\.hcl)$
+      - id: terragrunt-hcl-fmt
+        name: terragrunt hcl fmt
+        # takes a single --file only, so it formats the whole repository, which takes well under a second
+        entry: terragrunt hcl fmt
+        language: system
+        files: (?<!\.tftest)\.hcl$
+        pass_filenames: false
       - id: shellcheck
         name: shellcheck
         entry: shellcheck
         language: system
         types: [shell]
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.110.0
+    hooks:
+      - id: terragrunt_providers_lock
+        # expensive and needs the deployment credentials, so run it by hand with `--hook-stage manual`
+        stages: [manual]
+        args:
+          - --args=-platform=darwin_arm64
+          - --args=-platform=darwin_amd64
+          - --args=-platform=linux_amd64

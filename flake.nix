@@ -59,6 +59,7 @@
           gnused # sed acts inconsistently on macOS, so we always use GNU sed
           jq
           pre-commit
+          shellcheck
         ];
 
       # packages not preinstalled in github actions and necessary outside of CI
@@ -72,9 +73,6 @@
 
           # needed to access secrets
           vault-bin
-
-          # pre-commit hook
-          shellcheck
         ];
 
 
