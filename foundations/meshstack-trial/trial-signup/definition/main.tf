@@ -46,7 +46,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
     run_transparency = true
     readme           = file("${path.module}/readme.md")
 
-    # Sends the HubSpot notices and ends the trial, see the readme.
+    # Sends the HubSpot trial expired notice, see the readme.
     schedule = {
       mode               = "DRIFT_RECONCILIATION"
       frequency          = "DAILY"
@@ -57,10 +57,8 @@ resource "meshstack_building_block_definition" "trial_signup" {
   version_spec = {
     # Vital: keeps this BBD in draft. A draft BBD is only orderable from its owning workspace
     # (meshcloud), never published to the marketplace. Only the trial signup app orders it.
-    draft = true
-    # The run deletes its own building block at the end of the trial, which only PURGE allows.
-    # A delete in meshPanel therefore leaves workspace building block and meshUser behind.
-    deletion_mode = "PURGE"
+    draft         = true
+    deletion_mode = "DELETE"
 
     implementation = {
       terraform = {
@@ -85,13 +83,6 @@ resource "meshstack_building_block_definition" "trial_signup" {
             secret_version = nonsensitive(sha256(var.hubspot_access_token))
           }
         }
-      }
-      deletion_grace_days = {
-        display_name    = "Deletion Grace Days"
-        description     = "Days after the end date until the run removes the workspace building block, the meshUser it created and this building block. 1 for e2e signups."
-        type            = "INTEGER"
-        assignment_type = "STATIC"
-        argument        = jsonencode(30)
       }
       MESHSTACK_API_KEY = {
         display_name    = "MESHSTACK_API_KEY"

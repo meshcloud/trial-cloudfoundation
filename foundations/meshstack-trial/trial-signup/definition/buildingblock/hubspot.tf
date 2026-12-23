@@ -37,13 +37,10 @@ locals {
     HUBSPOT_SENDER_EMAIL = var.hubspot_sender_email
   }
 
-  expiry_date = try(jsondecode(meshstack_building_block.workspace.status.outputs["workspace_expiry_date"].value), local.previous_expiry_date)
-  expiry      = try(timeadd("${local.expiry_date}T00:00:00Z", "0h"), null)
+  expiry  = try(timeadd("${jsondecode(meshstack_building_block.workspace.status.outputs["workspace_expiry_date"].value)}T00:00:00Z", "0h"), null)
+  expired = try(timecmp(plantimestamp(), local.expiry) >= 0, false)
   # From the end date for 7 days, so a trial that ended long ago never gets the notice.
-  trial_expired_notice_due = try(
-    var.variant == "trial" && timecmp(plantimestamp(), local.expiry) >= 0 && timecmp(plantimestamp(), timeadd(local.expiry, "192h")) < 0,
-    false,
-  )
+  trial_expired_notice_due = try(var.variant == "trial" && local.expired && timecmp(plantimestamp(), timeadd(local.expiry, "192h")) < 0, false)
 }
 
 # A later switch to trial creates no contact.
@@ -55,17 +52,17 @@ resource "terraform_data" "variant_at_signup" {
   }
 }
 
-# A workspace that has a contact already, e.g. from the signup app, gets nothing new. Failing here
-# would fail the signup the person waits for, so a HubSpot error only shows in the run log.
+# A workspace that has a contact already, e.g. from the signup app, or that has ended gets nothing new.
+# Failing here would fail the signup the person waits for, so a HubSpot error only shows in the run log.
 resource "terraform_data" "hubspot_signup" {
   depends_on = [meshstack_building_block.workspace]
 
   lifecycle {
-    enabled = terraform_data.variant_at_signup.input == "trial" && !local.expired
+    enabled = terraform_data.variant_at_signup.input == "trial"
   }
 
   provisioner "local-exec" {
-    command = "bash ${path.module}/hubspot.sh signup || echo 'HubSpot signup failed, see above.' >&2"
+    command = local.expired ? "true" : "bash ${path.module}/hubspot.sh signup || echo 'HubSpot signup failed, see above.' >&2"
     environment = merge(local.hubspot_environment, {
       EMAIL                          = var.user.email
       FIRST_NAME                     = var.user.first_name
@@ -80,13 +77,9 @@ resource "terraform_data" "hubspot_signup" {
 
 # Replaced when the notice becomes due, so each end date notifies once and an extension again.
 resource "terraform_data" "hubspot_trial_expired" {
-  lifecycle {
-    enabled = !local.retired
-  }
-
   triggers_replace = {
-    expiry_date = local.expiry_date
-    due         = local.trial_expired_notice_due
+    expiry = local.expiry
+    due    = local.trial_expired_notice_due
   }
 
   provisioner "local-exec" {
