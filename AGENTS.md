@@ -33,7 +33,11 @@ keep a sibling checkout at `../likvid-cloudfoundation`.
   in `cloudfoundation-admin`; in `meshcloud` meshStack drops a restricted tag such as `Company` that
   an object does not carry yet, so set it once with `--workspace cloudfoundation-admin`. Do not
   export `MESHSTACK_API_KEY` or `MESHSTACK_API_SECRET` locally: an API key wins over the profile.
-- **CI runs smoke tests only.** `.github/workflows/smoke-test.yml` mirrors likvid's: it selects
+- **CI runs pre-commit and smoke tests.** `.github/workflows/pre-commit.yml` runs the default
+  stage on all files (`pre-commit install` runs it on commit locally). The manual-stage
+  `terragrunt_providers_lock` needs the deployment credentials, so it runs only by hand with
+  `pre-commit run --all-files --hook-stage manual`.
+- **Smoke tests.** `.github/workflows/smoke-test.yml` mirrors likvid's: it selects
   units by the `smoke.hcl` include, so a new smoke test needs no CI change. The tests use one
   secret, the `smoke-test` environment's `MESHSTACK_API_SECRET` — the environment is named for the
   job, not for the foundation, because the deployment credentials are not in Actions at all.
