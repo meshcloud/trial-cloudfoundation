@@ -1,5 +1,5 @@
 STACKIT University is STACKIT's free learning platform: e-learning courses, live webinars,
-hands-on workshops and technical seminars, all built by STACKIT experts. 
+hands-on workshops and technical seminars, all built by STACKIT experts.
 
 ## 🎯 When to use it
 

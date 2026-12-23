@@ -44,5 +44,3 @@ output "metering_service_account_key" {
   value       = stackit_service_account_key.metering.json
   sensitive   = true
 }
-
-
