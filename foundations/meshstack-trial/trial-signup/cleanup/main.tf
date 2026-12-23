@@ -83,10 +83,7 @@ resource "meshstack_building_block_definition" "trial_signup_cleanup" {
         assignment_type = "STATIC"
         is_environment  = true
         sensitive = {
-          argument = {
-            secret_value   = meshstack_api_key.trial_signup_cleanup.status.client_secret
-            secret_version = nonsensitive(sha256(meshstack_api_key.trial_signup_cleanup.status.client_secret))
-          }
+          argument = provider::meshstack::non_ephemeral_secret(nonsensitive(meshstack_api_key.trial_signup_cleanup.status.client_secret))
         }
       }
     }

@@ -78,10 +78,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         assignment_type = "STATIC"
         is_environment  = true
         sensitive = {
-          argument = {
-            secret_value   = var.hubspot_access_token
-            secret_version = nonsensitive(sha256(var.hubspot_access_token))
-          }
+          argument = provider::meshstack::non_ephemeral_secret(nonsensitive(var.hubspot_access_token))
         }
       }
       MESHSTACK_API_KEY = {
@@ -97,10 +94,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         assignment_type = "STATIC"
         is_environment  = true
         sensitive = {
-          argument = {
-            secret_value   = var.api_key.client_secret
-            secret_version = nonsensitive(sha256(var.api_key.client_secret))
-          }
+          argument = provider::meshstack::non_ephemeral_secret(nonsensitive(var.api_key.client_secret))
         }
       }
       workspace_starterkit_version_uuid = {
