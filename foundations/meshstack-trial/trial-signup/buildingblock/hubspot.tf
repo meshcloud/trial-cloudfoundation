@@ -1,4 +1,6 @@
 locals {
+  workspace_last_run = one([for bb in data.meshstack_building_blocks.workspace.building_blocks : bb if bb.metadata.uuid == meshstack_building_block.workspace.metadata.uuid])
+
   # HUBSPOT_ACCESS_TOKEN comes from the definition's environment input.
   hubspot_environment = {
     DRY_RUN              = tostring(local.e2e)
@@ -7,10 +9,17 @@ locals {
     HUBSPOT_SENDER_EMAIL = var.hubspot.sender_email
   }
 
-  expiry  = try(timeadd("${jsondecode(meshstack_building_block.workspace.status.outputs["workspace_expiry_date"].value)}T00:00:00Z", "0h"), null)
+  expiry  = try(timeadd("${jsondecode(local.workspace_last_run.status.outputs["workspace_expiry_date"].value)}T00:00:00Z", "0h"), null)
   expired = try(timecmp(plantimestamp(), local.expiry) >= 0, false)
   # From the end date for 7 days, so a trial that ended long ago never gets the notice.
   trial_expired_notice_due = try(var.variant == "trial" && local.expired && timecmp(plantimestamp(), timeadd(local.expiry, "192h")) < 0, false)
+}
+
+# A read that referenced the child would wait for its apply, so the end date would be unknown
+# whenever the child changes, and hubspot_trial_expired would send the notice again.
+data "meshstack_building_blocks" "workspace" {
+  owned_by_workspace = "meshcloud"
+  name               = local.workspace_identifier
 }
 
 # A later switch to trial creates no contact.
