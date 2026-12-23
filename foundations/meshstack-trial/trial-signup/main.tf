@@ -7,21 +7,8 @@ variable "hubspot_access_token" {
   sensitive = true
 }
 
-locals {
-  hubspot = {
-    hubspot_user_id                   = "25035309"
-    hubspot_sender_email              = "ckraus@meshcloud.io"
-    hubspot_deal_pipeline             = "849073740"  # meshStack Trial
-    hubspot_deal_stage                = "1266353785" # Trial Started
-    hubspot_onboarding_sequence_id    = "303501154"  # meshStack Trial Sequence
-    hubspot_trial_expired_sequence_id = "305699953"
-  }
-  hubspot_inputs = { for key, value in local.hubspot : key => {
-    display_name    = key
-    type            = "STRING"
-    assignment_type = "STATIC"
-    argument        = jsonencode(value)
-  } }
+variable "hubspot" {
+  type = any
 }
 
 # The state moved with the unit path, so this adopts the existing definition with the uuid the app
@@ -86,7 +73,14 @@ resource "meshstack_building_block_definition" "trial_signup" {
       }
     }
 
-    inputs = merge(local.hubspot_inputs, {
+    inputs = {
+      hubspot = {
+        display_name    = "HubSpot"
+        type            = "CODE"
+        assignment_type = "STATIC"
+        # jsonencode twice for a structured CODE input
+        argument = jsonencode(jsonencode(var.hubspot))
+      }
       HUBSPOT_ACCESS_TOKEN = {
         display_name    = "HUBSPOT_ACCESS_TOKEN"
         type            = "STRING"
@@ -176,7 +170,7 @@ resource "meshstack_building_block_definition" "trial_signup" {
         is_optional     = true
         display_order   = 5
       }
-    })
+    }
 
     outputs = {
       workspace_identifier = {

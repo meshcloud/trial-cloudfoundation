@@ -11,6 +11,14 @@ dependency "workspace_starterkit" {
 }
 
 inputs = {
+  hubspot = {
+    user_id                   = "25035309" # sender of the sequences
+    sender_email              = "ckraus@meshcloud.io"
+    deal_pipeline             = "849073740"  # meshStack Trial
+    deal_stage                = "1266353785" # Trial Started
+    onboarding_sequence_id    = "303501154"  # meshStack Trial Sequence
+    trial_expired_sequence_id = "305699953"  # Trial Expired Sequence
+  }
   hubspot_access_token              = get_env("HUBSPOT_ACCESS_TOKEN")
   workspace_starterkit_version_uuid = dependency.workspace_starterkit.outputs.building_block_definition.version_ref.uuid
 }

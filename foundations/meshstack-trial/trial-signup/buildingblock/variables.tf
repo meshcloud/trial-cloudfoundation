@@ -41,3 +41,15 @@ variable "adopt_workspace_identifier" {
   default     = null
   description = "Workspace of a trial that the signup app created before this building block existed and that was adopted into it. Only such building blocks carry it."
 }
+
+variable "hubspot" {
+  type = object({
+    user_id                   = string
+    sender_email              = string
+    deal_pipeline             = string
+    deal_stage                = string
+    onboarding_sequence_id    = string
+    trial_expired_sequence_id = string
+  })
+  nullable = false
+}

@@ -1,40 +1,10 @@
-variable "hubspot_user_id" {
-  type     = string
-  nullable = false
-}
-
-variable "hubspot_sender_email" {
-  type     = string
-  nullable = false
-}
-
-variable "hubspot_deal_pipeline" {
-  type     = string
-  nullable = false
-}
-
-variable "hubspot_deal_stage" {
-  type     = string
-  nullable = false
-}
-
-variable "hubspot_onboarding_sequence_id" {
-  type     = string
-  nullable = false
-}
-
-variable "hubspot_trial_expired_sequence_id" {
-  type     = string
-  nullable = false
-}
-
 locals {
   # HUBSPOT_ACCESS_TOKEN comes from the definition's environment input.
   hubspot_environment = {
     DRY_RUN              = tostring(local.e2e)
     WORKSPACE_IDENTIFIER = local.workspace_identifier
-    HUBSPOT_USER_ID      = var.hubspot_user_id
-    HUBSPOT_SENDER_EMAIL = var.hubspot_sender_email
+    HUBSPOT_USER_ID      = var.hubspot.user_id
+    HUBSPOT_SENDER_EMAIL = var.hubspot.sender_email
   }
 
   expiry  = try(timeadd("${jsondecode(meshstack_building_block.workspace.status.outputs["workspace_expiry_date"].value)}T00:00:00Z", "0h"), null)
@@ -68,9 +38,9 @@ resource "terraform_data" "hubspot_signup" {
       FIRST_NAME                     = var.user.first_name
       LAST_NAME                      = var.user.last_name
       COMPANY                        = var.user.company_name
-      HUBSPOT_DEAL_PIPELINE          = var.hubspot_deal_pipeline
-      HUBSPOT_DEAL_STAGE             = var.hubspot_deal_stage
-      HUBSPOT_ONBOARDING_SEQUENCE_ID = var.hubspot_onboarding_sequence_id
+      HUBSPOT_DEAL_PIPELINE          = var.hubspot.deal_pipeline
+      HUBSPOT_DEAL_STAGE             = var.hubspot.deal_stage
+      HUBSPOT_ONBOARDING_SEQUENCE_ID = var.hubspot.onboarding_sequence_id
     })
   }
 }
@@ -85,7 +55,7 @@ resource "terraform_data" "hubspot_trial_expired" {
   provisioner "local-exec" {
     command = self.triggers_replace.due ? "bash ${path.module}/hubspot.sh trial-expired" : "true"
     environment = merge(local.hubspot_environment, {
-      HUBSPOT_TRIAL_EXPIRED_SEQUENCE_ID = var.hubspot_trial_expired_sequence_id
+      HUBSPOT_TRIAL_EXPIRED_SEQUENCE_ID = var.hubspot.trial_expired_sequence_id
     })
   }
 }
