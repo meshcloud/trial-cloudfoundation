@@ -8,6 +8,16 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 : "${WORKSPACE_IDENTIFIER:?}" "${HUBSPOT_USER_ID:?}" "${HUBSPOT_SENDER_EMAIL:?}"
+case ${1:-} in
+  signup)
+    : "${EMAIL:?}" "${FIRST_NAME:?}" "${LAST_NAME:?}" "${COMPANY:?}"
+    : "${HUBSPOT_DEAL_PIPELINE:?}" "${HUBSPOT_DEAL_STAGE:?}" "${HUBSPOT_ONBOARDING_SEQUENCE_ID:?}"
+    ;;
+  trial-expired)
+    : "${HUBSPOT_TRIAL_EXPIRED_SEQUENCE_ID:?}"
+    ;;
+  *) echo "usage: $0 signup|trial-expired" >&2; exit 2 ;;
+esac
 
 api=https://api.hubapi.com
 dry_run=false
@@ -64,32 +74,31 @@ create_contact() {
     id=$(jq -r '.message // ""' <<<"${response}" | sed -nE 's/.*Existing ID: *([0-9]+).*/\1/p')
     [[ -n ${id} ]] || { echo "HubSpot contact conflict for ${EMAIL} without an existing ID: ${response}" >&2; return 1; }
     echo "HubSpot contact ${id} already exists for ${EMAIL}" >&2
-    request PATCH "/crm/v3/objects/contacts/${id}" \
-      "$(jq -nc --arg ws "${WORKSPACE_IDENTIFIER}" '{properties: {trial_workspaceid: $ws}}')" >/dev/null
+    body=$(jq -nc --arg ws "${WORKSPACE_IDENTIFIER}" '{properties: {trial_workspaceid: $ws}}')
+    request PATCH "/crm/v3/objects/contacts/${id}" "${body}" >/dev/null
   fi
   echo "${id}"
 }
 
 create_deal() {
-  local contact_id=$1
-  request POST /crm/v3/objects/deals "$(jq -nc --arg name "${COMPANY} (Trial)" --arg pipeline "${HUBSPOT_DEAL_PIPELINE}" \
+  local contact_id=$1 body
+  body=$(jq -nc --arg name "${COMPANY} (Trial)" --arg pipeline "${HUBSPOT_DEAL_PIPELINE}" \
     --arg stage "${HUBSPOT_DEAL_STAGE}" --arg ws "${WORKSPACE_IDENTIFIER}" --arg contact "${contact_id}" '{
       properties: {dealname: $name, pipeline: $pipeline, dealstage: $stage, trial_workspaceid: $ws},
       associations: [{to: {id: $contact}, types: [{associationCategory: "HUBSPOT_DEFINED", associationTypeId: 3}]}]
-    }')" >/dev/null
+    }')
+  request POST /crm/v3/objects/deals "${body}" >/dev/null
 }
 
 enroll() {
-  local contact_id=$1 sequence_id=$2
-  request POST "/automation/sequences/2026-03/enrollments?userId=${HUBSPOT_USER_ID}" \
-    "$(jq -nc --arg contact "${contact_id}" --arg sender "${HUBSPOT_SENDER_EMAIL}" --arg sequence "${sequence_id}" \
-      '{contactId: $contact, senderEmail: $sender, sequenceId: $sequence}')" >/dev/null
+  local contact_id=$1 sequence_id=$2 body
+  body=$(jq -nc --arg contact "${contact_id}" --arg sender "${HUBSPOT_SENDER_EMAIL}" --arg sequence "${sequence_id}" \
+    '{contactId: $contact, senderEmail: $sender, sequenceId: $sequence}')
+  request POST "/automation/sequences/2026-03/enrollments?userId=${HUBSPOT_USER_ID}" "${body}" >/dev/null
   echo "Enrolled HubSpot contact ${contact_id} of workspace ${WORKSPACE_IDENTIFIER} in sequence ${sequence_id}"
 }
 
 signup() {
-  : "${EMAIL:?}" "${FIRST_NAME:?}" "${LAST_NAME:?}" "${COMPANY:?}"
-  : "${HUBSPOT_DEAL_PIPELINE:?}" "${HUBSPOT_DEAL_STAGE:?}" "${HUBSPOT_ONBOARDING_SEQUENCE_ID:?}"
   local contact_id
   contact_id=$(find_contact)
   if [[ -n ${contact_id} ]]; then
@@ -102,7 +111,6 @@ signup() {
 }
 
 trial_expired() {
-  : "${HUBSPOT_TRIAL_EXPIRED_SEQUENCE_ID:?}"
   local contact_id
   contact_id=$(find_contact)
   if [[ ${dry_run} == true ]]; then
@@ -114,8 +122,4 @@ trial_expired() {
   enroll "${contact_id}" "${HUBSPOT_TRIAL_EXPIRED_SEQUENCE_ID}"
 }
 
-case ${1:-} in
-  signup) signup ;;
-  trial-expired) trial_expired ;;
-  *) echo "usage: $0 signup|trial-expired" >&2; exit 2 ;;
-esac
+"${1//-/_}"
